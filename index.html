@@ -1,0 +1,1148 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#12263a">
+  <title>ТехноБлог — MongoDB</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #172a3a;
+      --muted: #627487;
+      --paper: #f4f7f8;
+      --card: #fff;
+      --line: #dce5e9;
+      --teal: #087e83;
+      --teal-dark: #05676d;
+      --orange: #e48a48;
+      --red: #a53d42;
+      font-family: "Segoe UI", Arial, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    body { margin: 0; color: var(--ink); background: var(--paper); line-height: 1.55; }
+    button, input, select, textarea { font: inherit; }
+    button { cursor: pointer; }
+    .hero { color: white; background: linear-gradient(125deg, #10293f, #087e83); padding: 2rem 1rem 2.4rem; }
+    .wrap { width: min(1120px, 100% - 2rem); margin: 0 auto; }
+    .hero-row { display: flex; justify-content: space-between; align-items: center; gap: 1.5rem; }
+    .site-nav { display: flex; align-items: center; gap: .55rem; }
+    .site-nav a { color: #e5f4f5; text-decoration: none; font-weight: 650; }
+    .site-nav a:hover { color: white; text-decoration: underline; }
+    .site-nav .button { color: white; }
+    .brand { display: flex; align-items: center; gap: 1rem; }
+    .brand-mark { display: grid; width: 3.2rem; height: 3.2rem; place-items: center; border-radius: 1rem; background: #ffffff1f; font-size: 1.7rem; }
+    h1 { margin: 0; font-size: clamp(1.7rem, 4vw, 2.5rem); letter-spacing: -.03em; }
+    .hero p { max-width: 650px; margin: .4rem 0 0; color: #d9e8ee; }
+    .badge { padding: .5rem .85rem; border: 1px solid #ffffff50; border-radius: 99px; white-space: nowrap; color: #e5f4f5; font-size: .9rem; }
+    main { padding: 1.4rem 0 3rem; }
+    .panel, .post-card, .metric { background: var(--card); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 5px 18px #172a3a0a; }
+    .panel { padding: 1.15rem; margin-bottom: 1.2rem; }
+    .filters { display: grid; grid-template-columns: minmax(180px, 2fr) minmax(140px, 1fr) minmax(140px, 1fr) auto; gap: .7rem; align-items: end; }
+    label { display: block; color: var(--muted); font-size: .86rem; font-weight: 650; }
+    input, select, textarea { display: block; width: 100%; margin-top: .35rem; padding: .7rem .75rem; color: var(--ink); background: white; border: 1px solid #cbd8de; border-radius: 8px; }
+    textarea { min-height: 120px; resize: vertical; }
+    input:focus, select:focus, textarea:focus { outline: 3px solid #087e8328; border-color: var(--teal); }
+    .button { display: inline-block; text-decoration: none; border: 0; border-radius: 8px; padding: .72rem 1rem; color: white; background: var(--teal); font-weight: 700; }
+    .button:hover { background: var(--teal-dark); }
+    .button.secondary { color: var(--ink); background: #e8eff1; }
+    .button.secondary:hover { background: #dce7ea; }
+    .button.ghost { padding: .4rem .65rem; color: var(--teal-dark); background: transparent; border: 1px solid #a7cdd0; }
+    .button.danger { background: var(--red); }
+    .toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .7rem; align-items: center; margin: 1rem 0; }
+    .toolbar h2, .section-heading { margin: 0; font-size: 1.2rem; }
+    .toolbar-actions { display: flex; gap: .55rem; flex-wrap: wrap; }
+    .status { min-height: 1.4rem; margin: .3rem 0; color: var(--muted); }
+    .status.error { color: var(--red); }
+    .posts-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 1rem; }
+    .post-card { overflow: hidden; display: flex; flex-direction: column; transition: transform .18s ease, box-shadow .18s ease; }
+    .post-card:hover { transform: translateY(-3px); box-shadow: 0 10px 24px #172a3a16; }
+    .cover { display: block; width: 100%; height: 175px; object-fit: cover; background: #dae5e7; }
+    .post-card-body { display: flex; flex: 1; flex-direction: column; padding: 1rem; }
+    .post-title { margin: 0 0 .45rem; color: var(--ink); font-size: 1.13rem; line-height: 1.35; }
+    .post-excerpt { margin: .5rem 0 1rem; color: #46596a; }
+    .meta { display: flex; flex-wrap: wrap; gap: .35rem .8rem; color: var(--muted); font-size: .82rem; }
+    .tags { display: flex; flex-wrap: wrap; gap: .35rem; margin: auto 0 .9rem; padding-top: .5rem; }
+    .tag { border-radius: 99px; padding: .2rem .55rem; color: #12646a; background: #e5f3f2; font-size: .78rem; }
+    .card-footer { display: flex; align-items: center; justify-content: space-between; gap: .5rem; margin-top: .3rem; }
+    .empty { grid-column: 1 / -1; padding: 2rem; text-align: center; color: var(--muted); background: white; border: 1px dashed #bbccd2; border-radius: 14px; }
+    .pagination { display: flex; justify-content: center; align-items: center; gap: .8rem; margin: 1.4rem 0; }
+    .pagination span { color: var(--muted); }
+    .metrics { display: grid; grid-template-columns: repeat(5, 1fr); gap: .7rem; margin-bottom: 1rem; }
+    .metric { padding: .8rem 1rem; }
+    .metric span { display: block; color: var(--muted); font-size: .84rem; }
+    .metric strong { display: block; margin-top: .15rem; font-size: 1.4rem; }
+    .analytics-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+    .chart-list { display: grid; gap: .7rem; margin-top: .9rem; }
+    .bar-row { display: grid; grid-template-columns: minmax(95px, 1.1fr) 2fr auto; gap: .5rem; align-items: center; font-size: .88rem; }
+    .bar-track { height: .62rem; overflow: hidden; border-radius: 99px; background: #e8eff1; }
+    .bar { height: 100%; min-width: 2px; border-radius: inherit; background: linear-gradient(90deg, var(--teal), #59b8a5); }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: .8rem; }
+    #authorRequestForm[hidden] { display: none; }
+    .form-grid .wide { grid-column: 1 / -1; }
+    .login-grid { display: grid; grid-template-columns: 1fr 1fr auto; gap: .7rem; align-items: end; }
+    .session-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .7rem; }
+    .session-row[hidden] { display: none; }
+    .moderation-list { display: grid; gap: .7rem; margin-top: .8rem; }
+    .moderation-card { padding: .8rem; border: 1px solid var(--line); border-radius: 10px; background: #f9fbfb; }
+    .moderation-card h3 { margin: 0 0 .25rem; font-size: 1rem; }
+    .moderation-card textarea { min-height: 72px; margin: .6rem 0; }
+    .comment-report { margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+    .report-reason { color: var(--red); }
+    .small-note { margin: .5rem 0 0; color: var(--muted); font-size: .83rem; }
+    .modal { position: fixed; inset: 0; z-index: 20; display: none; overflow: auto; padding: 2rem 1rem; background: #0e1e2bd9; }
+    .modal.open { display: block; }
+    .modal-box { position: relative; width: min(850px, 100%); margin: 0 auto; padding: clamp(1rem, 4vw, 2rem); background: white; border-radius: 16px; }
+    .close { position: absolute; top: .7rem; right: .9rem; width: 2.4rem; height: 2.4rem; border: 0; border-radius: 50%; color: var(--ink); background: #edf2f3; font-size: 1.3rem; }
+    .detail-cover { width: 100%; max-height: 340px; object-fit: cover; border-radius: 10px; }
+    .detail-content { white-space: pre-wrap; overflow-wrap: anywhere; }
+    .detail-actions { display: flex; gap: .5rem; flex-wrap: wrap; margin: 1rem 0; }
+    .comment-list { display: grid; gap: .7rem; margin: 1rem 0; }
+    .comment { padding: .8rem; border: 1px solid var(--line); border-radius: 10px; background: #f9fbfb; }
+    .comment.reply { margin: .6rem 0 0 1.3rem; border-left: 3px solid #9dc9c8; }
+    .comment-head { display: flex; justify-content: space-between; gap: .5rem; color: var(--muted); font-size: .82rem; }
+    .comment p { margin: .45rem 0; white-space: pre-wrap; }
+    .history-list { margin: .5rem 0 1rem 1.2rem; font-size: .9rem; }
+    .comment-form { display: grid; gap: .65rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+    .replying { display: none; color: var(--teal-dark); font-size: .9rem; }
+    .replying.visible { display: block; }
+    .notifications { display: grid; gap: .5rem; margin-top: .7rem; }
+    .notification { padding: .65rem .8rem; border-radius: 8px; background: #eff7f7; }
+    .notification.unread { border-left: 3px solid var(--orange); }
+    footer { padding: 1rem; color: var(--muted); text-align: center; font-size: .82rem; }
+    @media (max-width: 760px) {
+      .hero-row { align-items: flex-start; flex-wrap: wrap; }
+      .badge { display: none; }
+      .filters { grid-template-columns: 1fr 1fr; }
+      .filters .search-field { grid-column: 1 / -1; }
+      .metrics { grid-template-columns: repeat(3, 1fr); }
+      .analytics-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 480px) {
+      .filters, .form-grid, .login-grid { grid-template-columns: 1fr; }
+      .filters .search-field, .form-grid .wide { grid-column: auto; }
+      .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
+      .metric { padding: .7rem; }
+      .site-nav { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <header class="hero">
+    <div class="wrap hero-row">
+      <div>
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">⌘</div>
+          <div>
+            <h1>ТехноБлог</h1>
+            <p>Навчальний блог на MongoDB: статті, коментарі та аналітика</p>
+          </div>
+        </div>
+      </div>
+      <span class="badge">MongoDB · Express · JavaScript</span>
+      <nav class="site-nav" aria-label="Головна навігація">
+        <a href="/">Блог</a>
+        <a href="/about">Про блог</a>
+        <a id="loginLink" class="button" href="/login">Увійти</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="panel" aria-labelledby="authTitle">
+      <div id="loginView">
+        <h2 id="authTitle" class="section-heading">Ласкаво просимо до ТехноБлогу</h2>
+        <p class="small-note">Читайте публікації без входу або зареєструйтеся, щоб коментувати. Читач може подати заявку на роль автора.</p>
+        <a class="button" href="/login">Увійти до блогу</a>
+      </div>
+      <div id="sessionView" class="session-row" hidden>
+        <p class="status">Ви увійшли як <strong id="currentUserLabel"></strong></p>
+        <button id="logoutButton" class="button secondary" type="button">Вийти</button>
+      </div>
+      <p id="authStatus" class="status" role="status"></p>
+    </section>
+
+    <section class="panel" aria-label="Пошук і фільтри">
+      <form id="filtersForm" class="filters">
+        <label class="search-field">Повнотекстовий пошук
+          <input id="queryInput" type="search" maxlength="100" placeholder="Наприклад, mongodb">
+        </label>
+        <label>Категорія
+          <select id="categoryFilter"><option value="">Усі категорії</option></select>
+        </label>
+        <label>Теги (через кому)
+          <input id="tagsFilter" type="text" maxlength="100" placeholder="mongodb, api">
+        </label>
+        <button class="button" type="submit">Знайти</button>
+      </form>
+      <p id="pageStatus" class="status" role="status"></p>
+    </section>
+
+    <section id="authorRequestPanel" class="panel" aria-labelledby="authorRequestTitle" hidden>
+      <h2 id="authorRequestTitle" class="section-heading">Стати автором</h2>
+      <p class="small-note">Розкажіть адміністратору, про що плануєте писати. Після схвалення заявки з’явиться можливість публікувати статті.</p>
+      <p id="authorRequestStatus" class="status" role="status" aria-live="polite"></p>
+      <form id="authorRequestForm" class="form-grid">
+        <label class="wide">Чому ви хочете стати автором? (від 20 символів)
+          <textarea name="reason" required minlength="20" maxlength="1000"></textarea>
+        </label>
+        <div class="wide">
+          <button class="button" type="submit">Надіслати заявку</button>
+        </div>
+      </form>
+    </section>
+
+    <div class="toolbar">
+      <h2>Останні публікації</h2>
+      <div class="toolbar-actions">
+        <button id="nearbyButton" class="button secondary" type="button">Пости поруч із Луцьком</button>
+        <button id="allPostsButton" class="button secondary" type="button">Усі пости</button>
+      </div>
+    </div>
+    <section id="postsGrid" class="posts-grid" aria-live="polite"></section>
+    <nav id="pagination" class="pagination" aria-label="Сторінки"></nav>
+
+    <section class="panel" aria-labelledby="analyticsTitle">
+      <div class="toolbar">
+        <h2 id="analyticsTitle">Аналітична панель</h2>
+        <button id="refreshAnalytics" class="button ghost" type="button">Оновити статистику</button>
+      </div>
+      <div id="metrics" class="metrics"></div>
+      <div class="analytics-grid">
+        <div>
+          <h3 class="section-heading">Популярні категорії</h3>
+          <div id="categoryChart" class="chart-list"></div>
+        </div>
+        <div>
+          <h3 class="section-heading">Автори за кількістю постів</h3>
+          <div id="authorChart" class="chart-list"></div>
+        </div>
+      </div>
+      <h3 class="section-heading">Публікації за місяцями</h3>
+      <div id="monthlyChart" class="chart-list"></div>
+      <p class="small-note">Показники обчислюються агрегаційним pipeline; результати популярного запиту кешуються на короткий час.</p>
+    </section>
+
+    <section id="newPostPanel" class="panel" aria-labelledby="newPostTitle" hidden>
+      <h2 id="newPostTitle" class="section-heading">Опублікувати статтю</h2>
+      <p class="small-note">Автор публікації визначається вашим обліковим записом.</p>
+      <form id="newPostForm" class="form-grid">
+        <label>Назва
+          <input name="title" required minlength="3" maxlength="200">
+        </label>
+        <label>Категорія
+          <select name="category_id" id="categorySelect" required></select>
+        </label>
+        <label>Теги через кому
+          <input name="tags" maxlength="100" placeholder="mongodb, nodejs">
+        </label>
+        <label>Довгота (необов'язково)
+          <input name="longitude" type="number" step="any" min="-180" max="180" placeholder="25.3254">
+        </label>
+        <label>Широта (необов'язково)
+          <input name="latitude" type="number" step="any" min="-90" max="90" placeholder="50.7472">
+        </label>
+        <p class="small-note wide">Якщо координати не вказано, пост прив'язується до Луцька. Їх використовує пошук постів поблизу.</p>
+        <label class="wide">Текст статті (мінімум 100 символів)
+          <textarea name="content" required minlength="100" maxlength="50000"></textarea>
+        </label>
+        <div class="wide">
+          <button class="button" type="submit">Створити пост</button>
+          <span id="formStatus" class="status" role="status"></span>
+        </div>
+      </form>
+    </section>
+
+    <section id="notificationsPanel" class="panel" aria-labelledby="notificationsTitle" hidden>
+      <div class="toolbar">
+        <h2 id="notificationsTitle">Сповіщення автора</h2>
+        <button id="loadNotifications" class="button ghost" type="button">Переглянути</button>
+      </div>
+      <div id="notificationsList" class="notifications"></div>
+    </section>
+
+    <section id="adminPanel" class="panel" aria-labelledby="adminTitle" hidden>
+      <div class="toolbar">
+        <h2 id="adminTitle">Модерація публікацій</h2>
+        <button id="refreshModeration" class="button ghost" type="button">Оновити список</button>
+      </div>
+      <p class="small-note">Адміністратор може приховати шкідливий пост із причиною або відновити його.</p>
+      <div id="moderationList" class="moderation-list"></div>
+      <section class="comment-report" aria-labelledby="authorRequestsTitle">
+        <div class="toolbar">
+          <h3 id="authorRequestsTitle">Заявки на роль автора</h3>
+          <button id="refreshAuthorRequests" class="button ghost" type="button">Оновити заявки</button>
+        </div>
+        <div id="authorRequestsList" class="moderation-list"></div>
+      </section>
+      <section class="comment-report" aria-labelledby="commentReportsTitle">
+        <div class="toolbar">
+          <h3 id="commentReportsTitle">Скарги на коментарі</h3>
+          <button id="refreshCommentReports" class="button ghost" type="button">Оновити скарги</button>
+        </div>
+        <div id="commentReportsList" class="moderation-list"></div>
+      </section>
+    </section>
+  </main>
+
+  <div id="postModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="detailTitle">
+    <div class="modal-box">
+      <button id="closeModal" class="close" type="button" aria-label="Закрити">×</button>
+      <div id="postDetails"></div>
+    </div>
+  </div>
+  <footer>Лабораторна робота №7 · Документна модель MongoDB</footer>
+
+  <script>
+    'use strict';
+
+    // Спільний стан зберігає вибір сторінки та дані, потрібні кільком UI-компонентам.
+    const state = {
+      page: 1,
+      pageSize: 8,
+      allPosts: [],
+      categories: [],
+      activePost: null,
+      replyTo: null,
+      user: null
+    };
+
+    const element = id => document.getElementById(id);
+    const make = (tag, className, text) => {
+      const node = document.createElement(tag);
+      if (className) node.className = className;
+      // Текст з API додається як текстовий вузол, а не інтерпретується як HTML.
+      if (text !== undefined) node.textContent = text;
+      return node;
+    };
+
+    // Єдина точка виклику API: додає JSON-заголовок і перетворює HTTP-помилки на винятки.
+    async function api(url, options = {}) {
+      const response = await fetch(url, {
+        ...options,
+        headers: {
+          ...(options.body ? { 'Content-Type': 'application/json' } : {}),
+          ...options.headers
+        }
+      });
+      if (!response.ok) {
+        const body = await response.json().catch(() => ({}));
+        throw new Error(body.error || `HTTP ${response.status}`);
+      }
+      return response.status === 204 ? null : response.json();
+    }
+
+    function showStatus(target, message, isError = false) {
+      target.textContent = message;
+      target.classList.toggle('error', isError);
+    }
+
+    function updateRoleViews() {
+      const user = state.user;
+      const roleNames = { admin: 'адміністратор', author: 'автор', reader: 'читач' };
+      // Інтерфейс приховує зайві дії для зручності; справжній контроль доступу виконує API.
+      element('loginView').hidden = Boolean(user);
+      element('sessionView').hidden = !user;
+      element('loginLink').hidden = Boolean(user);
+      element('authorRequestPanel').hidden = user?.role !== 'reader';
+      element('newPostPanel').hidden = user?.role !== 'author';
+      element('notificationsPanel').hidden = user?.role !== 'author';
+      element('adminPanel').hidden = user?.role !== 'admin';
+      if (user) {
+        element('currentUserLabel').textContent = `${user.username} (${roleNames[user.role]})`;
+      }
+    }
+
+    async function logout() {
+      try {
+        await api('/api/auth/logout', { method: 'POST' });
+        state.user = null;
+        state.activePost = null;
+        updateRoleViews();
+        element('postModal').classList.remove('open');
+        element('notificationsList').replaceChildren();
+        showStatus(element('authStatus'), 'Ви вийшли з облікового запису.');
+        await loadPosts();
+      } catch (error) {
+        showStatus(element('authStatus'), `Не вдалося вийти: ${error.message}`, true);
+      }
+    }
+
+    async function restoreSession() {
+      state.user = await api('/api/auth/me');
+      updateRoleViews();
+      if (state.user?.role === 'admin') {
+        await Promise.all([loadAdminPosts(), loadCommentReports(), loadAuthorRequests()]);
+      } else if (state.user?.role === 'reader') {
+        await loadAuthorRequest();
+      }
+    }
+
+    async function loadAuthorRequest() {
+      const form = element('authorRequestForm');
+      try {
+        const application = await api('/api/author-request');
+        // Поки заявка очікує, повторне надсилання приховане; після відмови його можна подати знову.
+        form.hidden = application?.status === 'pending';
+        if (application?.status === 'pending') {
+          showStatus(element('authorRequestStatus'), `Заявку надіслано ${new Date(application.created_at).toLocaleString('uk-UA')}. Очікуйте на рішення адміністратора.`);
+        } else if (application?.status === 'rejected') {
+          showStatus(element('authorRequestStatus'), 'Попередню заявку відхилено. Ви можете подати нову.');
+        } else {
+          showStatus(element('authorRequestStatus'), 'Надішліть заявку, щоб адміністратор розглянув її.');
+        }
+      } catch (error) {
+        showStatus(element('authorRequestStatus'), `Не вдалося завантажити стан заявки: ${error.message}`, true);
+      }
+    }
+
+    async function submitAuthorRequest(event) {
+      event.preventDefault();
+      const form = element('authorRequestForm');
+      const button = form.querySelector('button[type="submit"]');
+      button.disabled = true;
+      try {
+        await api('/api/author-request', {
+          method: 'POST',
+          body: JSON.stringify({ reason: new FormData(form).get('reason') })
+        });
+        form.reset();
+        await loadAuthorRequest();
+      } catch (error) {
+        showStatus(element('authorRequestStatus'), `Не вдалося надіслати заявку: ${error.message}`, true);
+      } finally {
+        button.disabled = false;
+      }
+    }
+
+    function imageFor(url, alt) {
+      const image = make('img', 'cover');
+      image.src = url || 'https://picsum.photos/seed/blog-default/800/400';
+      image.alt = alt;
+      image.loading = 'lazy';
+      image.referrerPolicy = 'no-referrer';
+      image.addEventListener('error', () => image.remove(), { once: true });
+      return image;
+    }
+
+    function renderPostCard(post) {
+      const card = make('article', 'post-card');
+      card.append(imageFor(post.featured_image, post.title));
+      const body = make('div', 'post-card-body');
+      body.append(make('h3', 'post-title', post.title));
+      const meta = make('div', 'meta');
+      meta.append(
+        make('span', '', `Автор: ${post.author?.username || 'невідомий'}`),
+        make('span', '', post.category?.name || 'Без категорії'),
+        make('span', '', `Перегляди: ${post.statistics?.views || 0}`)
+      );
+      body.append(meta);
+      body.append(make('p', 'post-excerpt', post.excerpt || ''));
+      const tags = make('div', 'tags');
+      (post.tags || []).forEach(tag => tags.append(make('span', 'tag', `#${tag}`)));
+      body.append(tags);
+      const footer = make('div', 'card-footer');
+      footer.append(
+        make('span', 'meta', `${post.statistics?.likes || 0} вподобань · ${post.statistics?.comments_count || 0} коментарів`)
+      );
+      const open = make('button', 'button ghost', 'Читати');
+      open.type = 'button';
+      open.addEventListener('click', () => openPost(post._id));
+      footer.append(open);
+      body.append(footer);
+      card.append(body);
+      card.addEventListener('click', event => {
+        if (event.target !== open) openPost(post._id);
+      });
+      return card;
+    }
+
+    function renderPosts(items) {
+      const grid = element('postsGrid');
+      grid.replaceChildren();
+      if (!items.length) {
+        grid.append(make('div', 'empty', 'За заданими умовами публікацій не знайдено.'));
+        return;
+      }
+      items.forEach(post => grid.append(renderPostCard(post)));
+    }
+
+    function renderPagination(data) {
+      const nav = element('pagination');
+      nav.replaceChildren();
+      if (data.pages <= 1) return;
+
+      const previous = make('button', 'button secondary', '← Назад');
+      previous.type = 'button';
+      previous.disabled = data.page <= 1;
+      previous.addEventListener('click', () => {
+        state.page -= 1;
+        loadPosts();
+      });
+      const label = make('span', '', `Сторінка ${data.page} із ${data.pages} · ${data.total} постів`);
+      const next = make('button', 'button secondary', 'Далі →');
+      next.type = 'button';
+      next.disabled = data.page >= data.pages;
+      next.addEventListener('click', () => {
+        state.page += 1;
+        loadPosts();
+      });
+      nav.append(previous, label, next);
+    }
+
+    function currentFilters() {
+      const params = new URLSearchParams({
+        page: String(state.page),
+        pageSize: String(state.pageSize)
+      });
+      const query = element('queryInput').value.trim();
+      const tags = element('tagsFilter').value.trim();
+      const category = element('categoryFilter').value;
+      if (query) params.set('q', query);
+      if (tags) params.set('tags', tags);
+      // Серверний фільтр категорій використовує slug, а не внутрішній MongoDB ID.
+      if (category) params.set('category', category);
+      return params;
+    }
+
+    async function loadPosts() {
+      const status = element('pageStatus');
+      showStatus(status, 'Завантаження статей…');
+      try {
+        // Параметри фільтрів і сторінки надсилаються разом; відповідь одночасно оновлює картки й пагінацію.
+        const data = await api(`/api/posts?${currentFilters()}`);
+        state.allPosts = data.items;
+        renderPosts(data.items);
+        renderPagination(data);
+        showStatus(status, `Знайдено ${data.total} публікацій.`);
+      } catch (error) {
+        renderPosts([]);
+        showStatus(status, `Не вдалося завантажити пости: ${error.message}`, true);
+      }
+    }
+
+    function renderBarList(target, entries, labelKey, valueKey) {
+      target.replaceChildren();
+      if (!entries.length) {
+        target.append(make('p', 'small-note', 'Дані відсутні.'));
+        return;
+      }
+      const maximum = Math.max(1, ...entries.map(entry => entry[valueKey]));
+      entries.forEach(entry => {
+        const row = make('div', 'bar-row');
+        row.append(make('span', '', entry[labelKey]));
+        const track = make('div', 'bar-track');
+        const bar = make('div', 'bar');
+        bar.style.width = `${Math.max(2, entry[valueKey] / maximum * 100)}%`;
+        track.append(bar);
+        row.append(track, make('strong', '', String(entry[valueKey])));
+        target.append(row);
+      });
+    }
+
+    async function loadAnalytics() {
+      try {
+        const data = await api('/api/analytics');
+        const metrics = element('metrics');
+        metrics.replaceChildren();
+        [
+          ['Публікації', data.totals.posts],
+          ['Перегляди', data.totals.views],
+          ['Вподобання', data.totals.likes],
+          ['Коментарі', data.totals.comments],
+          ['Коментарів / пост', Number(data.totals.avg_comments_per_post).toLocaleString('uk-UA', {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2
+          })]
+        ].forEach(([label, value]) => {
+          const metric = make('div', 'metric');
+          const formattedValue = typeof value === 'number'
+            ? value.toLocaleString('uk-UA')
+            : value;
+          metric.append(make('span', '', label), make('strong', '', formattedValue));
+          metrics.append(metric);
+        });
+        renderBarList(element('categoryChart'), data.categories, 'name', 'posts');
+        renderBarList(element('authorChart'), data.topAuthors, 'username', 'posts');
+        renderBarList(element('monthlyChart'), data.monthly, 'month', 'posts');
+      } catch (error) {
+        element('metrics').replaceChildren(make('p', 'status error', `Аналітика недоступна: ${error.message}`));
+      }
+    }
+
+    function appendComment(container, comment, depth = 0) {
+      if (comment.status === 'rejected') return;
+      const node = make('article', depth ? 'comment reply' : 'comment');
+      const head = make('div', 'comment-head');
+      head.append(
+        make('strong', '', comment.author?.username || 'читач'),
+        make('time', '', new Date(comment.created_at).toLocaleString('uk-UA'))
+      );
+      node.append(head, make('p', '', comment.text));
+      if (comment.status === 'pending' && state.user?.role === 'admin') {
+        const approve = make('button', 'button ghost', 'Схвалити');
+        const reject = make('button', 'button danger', 'Відхилити');
+        approve.type = 'button';
+        reject.type = 'button';
+        approve.addEventListener('click', () => moderateComment(comment.comment_id, 'approved'));
+        reject.addEventListener('click', () => moderateComment(comment.comment_id, 'rejected'));
+        node.append(approve, reject);
+      }
+      if (['author', 'reader'].includes(state.user?.role) &&
+          String(comment.author?.user_id) !== String(state.user._id)) {
+        const reportButton = make('button', 'button ghost', 'Поскаржитися');
+        reportButton.type = 'button';
+        reportButton.addEventListener('click', () => showCommentReportForm(node, comment, state.activePost._id));
+        node.append(reportButton);
+      }
+      if (['author', 'reader'].includes(state.user?.role)) {
+        const reply = make('button', 'button ghost', 'Відповісти');
+        reply.type = 'button';
+        reply.addEventListener('click', () => {
+          state.replyTo = comment.comment_id;
+          element('replying').textContent = `Відповідь на коментар користувача ${comment.author?.username || ''}`;
+          element('replying').classList.add('visible');
+          element('commentText').focus();
+        });
+        node.append(reply);
+      }
+      // Дерево відповідей відображається рекурсивно; рівень визначає візуальне вкладення.
+      (comment.replies || []).forEach(child => appendComment(node, child, depth + 1));
+      container.append(node);
+    }
+
+    async function moderateComment(commentId, status) {
+      if (!state.activePost) return;
+      try {
+        await api(`/api/posts/${state.activePost._id}/comments/${commentId}/moderation`, {
+          method: 'PATCH',
+          body: JSON.stringify({ status })
+        });
+        await openPost(state.activePost._id);
+        await loadAnalytics();
+      } catch (error) {
+        showStatus(element('pageStatus'), `Не вдалося змінити статус коментаря: ${error.message}`, true);
+      }
+    }
+
+    async function openPost(id) {
+      try {
+        // Запит деталей також збільшує лічильник переглядів на сервері.
+        const post = await api(`/api/posts/${encodeURIComponent(id)}`);
+        state.activePost = post;
+        state.replyTo = null;
+        const details = element('postDetails');
+        details.replaceChildren();
+        const image = make('img', 'detail-cover');
+        image.src = post.featured_image || '';
+        image.alt = post.title;
+        image.addEventListener('error', () => image.remove(), { once: true });
+        details.append(image, make('h2', '', post.title));
+        details.append(make('div', 'meta', `${post.author?.username || ''} · ${post.category?.name || ''} · ${new Date(post.published_at).toLocaleDateString('uk-UA')}`));
+
+        const tags = make('div', 'tags');
+        (post.tags || []).forEach(tag => tags.append(make('span', 'tag', `#${tag}`)));
+        details.append(tags, make('p', 'detail-content', post.content));
+
+        const actions = make('div', 'detail-actions');
+        const like = make('button', 'button', `👍 ${post.statistics?.likes || 0}`);
+        const dislike = make('button', 'button secondary', `👎 ${post.statistics?.dislikes || 0}`);
+        const history = make('button', 'button ghost', `Версія ${post.version || 1}`);
+        [like, dislike, history].forEach(button => button.type = 'button');
+        const canReact = ['author', 'reader'].includes(state.user?.role);
+        like.disabled = !canReact;
+        dislike.disabled = !canReact;
+        like.addEventListener('click', () => reactToPost(post._id, 'like'));
+        dislike.addEventListener('click', () => reactToPost(post._id, 'dislike'));
+        history.addEventListener('click', () => showHistory(post._id));
+        actions.append(like, dislike, history);
+        const isOwner = state.user?.role === 'author' &&
+          String(post.author?.user_id) === String(state.user._id);
+        if (isOwner) {
+          const edit = make('button', 'button secondary', 'Редагувати');
+          edit.type = 'button';
+          edit.addEventListener('click', () => showEditForm(post));
+          actions.append(edit);
+        }
+        details.append(actions);
+        const editBox = make('div');
+        editBox.id = 'editBox';
+        const historyBox = make('div');
+        historyBox.id = 'historyBox';
+        details.append(editBox, historyBox);
+
+        const visibleComments = countVisible(post.comments || []);
+        details.append(make('h3', '', `Коментарі (${visibleComments})`));
+        const commentList = make('div', 'comment-list');
+        (post.comments || []).forEach(comment => appendComment(commentList, comment));
+        if (!commentList.childElementCount) commentList.append(make('p', 'small-note', 'Схвалених коментарів поки немає.'));
+        details.append(commentList);
+
+        if (['author', 'reader'].includes(state.user?.role)) {
+          const form = make('form', 'comment-form');
+          form.append(make('p', 'small-note', `Коментувати як ${state.user.username}`));
+          const replying = make('span', 'replying', '');
+          replying.id = 'replying';
+          const commentInput = make('textarea');
+          commentInput.id = 'commentText';
+          commentInput.required = true;
+          commentInput.minLength = 3;
+          commentInput.maxLength = 1000;
+          commentInput.placeholder = 'Напишіть коментар…';
+          const commentStatus = make('span', 'status', '');
+          commentStatus.id = 'commentStatus';
+          const submit = make('button', 'button', 'Надіслати коментар');
+          submit.type = 'submit';
+          form.append(replying, commentInput, submit, commentStatus);
+          form.addEventListener('submit', event => submitComment(event, post._id));
+          details.append(form);
+        } else {
+          details.append(make('p', 'small-note', 'Увійдіть як читач або автор, щоб коментувати й ставити реакції.'));
+        }
+
+        element('postModal').classList.add('open');
+        element('closeModal').focus();
+      } catch (error) {
+        showStatus(element('pageStatus'), `Не вдалося відкрити пост: ${error.message}`, true);
+      }
+    }
+
+    async function reactToPost(postId, type) {
+      try {
+        await api(`/api/posts/${postId}/reactions`, {
+          method: 'POST',
+          body: JSON.stringify({ type })
+        });
+        await openPost(postId);
+        await loadAnalytics();
+      } catch (error) {
+        showStatus(element('pageStatus'), `Не вдалося зберегти реакцію: ${error.message}`, true);
+      }
+    }
+
+    function countVisible(comments) {
+      return comments.reduce((sum, comment) => (
+        comment.status === 'rejected' ? sum : sum + 1 + countVisible(comment.replies || [])
+      ), 0);
+    }
+
+    function showCommentReportForm(commentNode, comment, postId) {
+      if (commentNode.querySelector('.comment-report-form')) return;
+      const form = make('form', 'comment-form comment-report-form');
+      const reasonLabel = make('label', '', 'Причина скарги');
+      const reason = make('textarea');
+      reason.required = true;
+      reason.minLength = 5;
+      reason.maxLength = 500;
+      reason.placeholder = 'Коротко опишіть, що саме порушує правила (від 5 до 500 символів)';
+      reasonLabel.append(reason);
+      const status = make('span', 'status', '');
+      const actions = make('div', 'toolbar-actions');
+      const submit = make('button', 'button danger', 'Надіслати скаргу');
+      submit.type = 'submit';
+      const cancel = make('button', 'button secondary', 'Скасувати');
+      cancel.type = 'button';
+      cancel.addEventListener('click', () => form.remove());
+      actions.append(submit, cancel);
+      form.append(reasonLabel, actions, status);
+      form.addEventListener('submit', async event => {
+        event.preventDefault();
+        submit.disabled = true;
+        try {
+          const result = await api(`/api/posts/${postId}/comments/${comment.comment_id}/report`, {
+            method: 'POST',
+            body: JSON.stringify({ reason: reason.value })
+          });
+          showStatus(status, result.message);
+          cancel.textContent = 'Закрити';
+          submit.remove();
+          reason.disabled = true;
+        } catch (error) {
+          showStatus(status, `Не вдалося надіслати скаргу: ${error.message}`, true);
+          submit.disabled = false;
+        }
+      });
+      commentNode.append(form);
+      reason.focus();
+    }
+
+    async function showHistory(postId) {
+      const box = element('historyBox');
+      try {
+        const data = await api(`/api/posts/${postId}/history`);
+        box.replaceChildren(make('h3', '', `Поточна версія: ${data.currentVersion}`));
+        if (!data.versions.length) {
+          box.append(make('p', 'small-note', 'Редагувань ще не було.'));
+          return;
+        }
+        const list = make('ul', 'history-list');
+        data.versions.slice().reverse().forEach(version => {
+          const edited = new Date(version.edited_at).toLocaleString('uk-UA');
+          list.append(make('li', '', `v${version.version} · змінено ${edited} · ${version.title}`));
+        });
+        box.append(list);
+      } catch (error) {
+        showStatus(element('pageStatus'), `Не вдалося завантажити історію: ${error.message}`, true);
+      }
+    }
+
+    function showEditForm(post) {
+      const box = element('editBox');
+      box.replaceChildren();
+      const form = make('form', 'comment-form');
+      const title = make('input');
+      title.value = post.title;
+      title.required = true;
+      title.minLength = 3;
+      title.maxLength = 200;
+      const content = make('textarea');
+      content.value = post.content;
+      content.required = true;
+      content.minLength = 100;
+      content.maxLength = 50000;
+      const status = make('span', 'status', '');
+      const save = make('button', 'button', 'Зберегти нову версію');
+      save.type = 'submit';
+      const cancel = make('button', 'button ghost', 'Скасувати');
+      cancel.type = 'button';
+      cancel.addEventListener('click', () => box.replaceChildren());
+      form.append(make('h3', '', 'Редагування (попередня версія збережеться в історії)'), title, content, save, cancel, status);
+      form.addEventListener('submit', async event => {
+        event.preventDefault();
+        try {
+          await api(`/api/posts/${post._id}`, {
+            method: 'PATCH',
+            body: JSON.stringify({ title: title.value, content: content.value })
+          });
+          await openPost(post._id);
+          await Promise.all([showHistory(post._id), loadPosts()]);
+        } catch (error) {
+          showStatus(status, `Не вдалося зберегти: ${error.message}`, true);
+        }
+      });
+      box.append(form);
+    }
+
+    async function submitComment(event, postId) {
+      event.preventDefault();
+      const text = element('commentText').value;
+      try {
+        // Сервер визначає автора коментаря з активної сесії; для відповіді надсилається ID батька.
+        await api(`/api/posts/${postId}/comments`, {
+          method: 'POST',
+          body: JSON.stringify({
+            text,
+            parent_comment_id: state.replyTo
+          })
+        });
+        element('commentText').value = '';
+        state.replyTo = null;
+        await openPost(postId);
+        const status = document.getElementById('commentStatus');
+        if (status) showStatus(status, 'Коментар опубліковано.');
+        await loadAnalytics();
+      } catch (error) {
+        showStatus(element('commentStatus'), `Не вдалося надіслати коментар: ${error.message}`, true);
+      }
+    }
+
+    function fillSelect(select, items, labelFor, placeholder, valueFor = item => item._id) {
+      select.replaceChildren();
+      if (placeholder) {
+        const first = make('option', '', placeholder);
+        first.value = '';
+        select.append(first);
+      }
+      items.forEach(item => {
+        const option = make('option', '', labelFor(item));
+        option.value = valueFor(item);
+        select.append(option);
+      });
+    }
+
+    async function loadReferenceData() {
+      const categories = await api('/api/categories');
+      state.categories = categories;
+      fillSelect(
+        element('categoryFilter'),
+        categories,
+        category => category.name,
+        'Усі категорії',
+        category => category.slug
+      );
+      fillSelect(element('categorySelect'), categories, category => category.name);
+    }
+
+    async function createPost(event) {
+      event.preventDefault();
+      const formElement = event.currentTarget;
+      const form = new FormData(formElement);
+      const status = element('formStatus');
+      showStatus(status, 'Публікація…');
+      try {
+        await api('/api/posts', {
+          method: 'POST',
+          body: JSON.stringify({
+            title: form.get('title'),
+            content: form.get('content'),
+            category_id: form.get('category_id'),
+            tags: form.get('tags'),
+            longitude: form.get('longitude'),
+            latitude: form.get('latitude')
+          })
+        });
+        formElement.reset();
+        showStatus(status, 'Пост створено.');
+        state.page = 1;
+        await Promise.all([loadPosts(), loadAnalytics()]);
+      } catch (error) {
+        showStatus(status, `Не вдалося створити пост: ${error.message}`, true);
+      }
+    }
+
+    async function setPostModeration(postId, status, reason = '') {
+      try {
+        await api(`/api/admin/posts/${postId}/moderation`, {
+          method: 'PATCH',
+          body: JSON.stringify({ status, reason })
+        });
+        await Promise.all([loadAdminPosts(), loadPosts(), loadAnalytics()]);
+      } catch (error) {
+        showStatus(element('pageStatus'), `Не вдалося змінити статус поста: ${error.message}`, true);
+      }
+    }
+
+    async function loadAdminPosts() {
+      const target = element('moderationList');
+      target.replaceChildren();
+      try {
+        const posts = await api('/api/admin/posts');
+        if (!posts.length) {
+          target.append(make('p', 'small-note', 'Публікацій для модерації немає.'));
+          return;
+        }
+        posts.forEach(post => {
+          const card = make('article', 'moderation-card');
+          card.append(
+            make('h3', '', post.title),
+            make('p', 'small-note', `Автор: ${post.author.username} · Статус: ${post.status}`),
+            make('p', '', post.excerpt)
+          );
+          if (post.status === 'blocked') {
+            card.append(make('p', 'status error', `Причина блокування: ${post.moderation?.reason || 'не вказана'}`));
+            const restore = make('button', 'button secondary', 'Розблокувати й опублікувати');
+            restore.type = 'button';
+            restore.addEventListener('click', () => setPostModeration(post._id, 'published'));
+            card.append(restore);
+          } else {
+            const reason = make('textarea');
+            reason.required = true;
+            reason.minLength = 5;
+            reason.maxLength = 500;
+            reason.placeholder = 'Причина блокування (від 5 до 500 символів)';
+            const block = make('button', 'button danger', 'Заблокувати пост');
+            block.type = 'button';
+            block.addEventListener('click', () => {
+              if (!reason.reportValidity()) return;
+              setPostModeration(post._id, 'blocked', reason.value);
+            });
+            card.append(reason, block);
+          }
+          target.append(card);
+        });
+      } catch (error) {
+        target.append(make('p', 'status error', `Не вдалося завантажити пости: ${error.message}`));
+      }
+    }
+
+    async function loadCommentReports() {
+      const target = element('commentReportsList');
+      target.replaceChildren();
+      try {
+        const reports = await api('/api/admin/comment-reports');
+        if (!reports.length) {
+          target.append(make('p', 'small-note', 'Нових скарг немає.'));
+          return;
+        }
+        reports.forEach(report => {
+          const card = make('article', 'moderation-card');
+          const created = new Date(report.created_at).toLocaleString('uk-UA');
+          card.append(
+            make('h4', '', report.post_title),
+            make('p', 'small-note', `Від ${report.reporter?.username || 'користувача'} · ${created}`),
+            make('p', 'report-reason', `Причина: ${report.reason}`),
+            make('p', '', report.comment_text)
+          );
+          const actions = make('div', 'toolbar-actions');
+          const open = make('button', 'button secondary', 'Переглянути коментар');
+          open.type = 'button';
+          open.addEventListener('click', async () => {
+            await openPost(report.post_id);
+            await markCommentReportRead(report._id);
+          });
+          const hide = make('button', 'button danger', 'Приховати коментар');
+          hide.type = 'button';
+          hide.addEventListener('click', async () => {
+            try {
+              await api(`/api/posts/${report.post_id}/comments/${report.comment_id}/moderation`, {
+                method: 'PATCH',
+                body: JSON.stringify({ status: 'rejected' })
+              });
+              await api(`/api/admin/comment-reports/${report._id}/read`, { method: 'PATCH' });
+              if (String(state.activePost?._id) === String(report.post_id)) {
+                await openPost(report.post_id);
+              }
+              await Promise.all([loadCommentReports(), loadAnalytics()]);
+            } catch (error) {
+              showStatus(element('pageStatus'), `Не вдалося приховати коментар: ${error.message}`, true);
+            }
+          });
+          actions.append(open, hide);
+          if (!report.read_at) {
+            const read = make('button', 'button ghost', 'Позначити прочитаною');
+            read.type = 'button';
+            read.addEventListener('click', () => markCommentReportRead(report._id));
+            actions.append(read);
+          }
+          card.append(actions);
+          if (report.read_at) card.append(make('p', 'small-note', `Переглянуто ${new Date(report.read_at).toLocaleString('uk-UA')}`));
+          target.append(card);
+        });
+      } catch (error) {
+        target.append(make('p', 'status error', `Не вдалося завантажити скарги: ${error.message}`));
+      }
+    }
+
+    async function loadAuthorRequests() {
+      const target = element('authorRequestsList');
+      target.replaceChildren();
+      try {
+        // Список повертає лише заявки, доступні адміністратору, а дії підтверджуються на сервері.
+        const requests = await api('/api/admin/author-requests');
+        if (!requests.length) {
+          target.append(make('p', 'small-note', 'Нових заявок немає.'));
+          return;
+        }
+        requests.forEach(applicant => {
+          const application = applicant.author_request;
+          const card = make('article', 'moderation-card');
+          card.append(
+            make('h4', '', applicant.profile?.full_name || applicant.username),
+            make('p', 'small-note', `@${applicant.username} · ${applicant.email} · ${new Date(application.created_at).toLocaleString('uk-UA')}`),
+            make('p', '', application.reason)
+          );
+          const actions = make('div', 'toolbar-actions');
+          const approve = make('button', 'button', 'Схвалити');
+          approve.type = 'button';
+          approve.addEventListener('click', () => decideAuthorRequest(applicant._id, 'approved'));
+          const reject = make('button', 'button danger', 'Відхилити');
+          reject.type = 'button';
+          reject.addEventListener('click', () => decideAuthorRequest(applicant._id, 'rejected'));
+          actions.append(approve, reject);
+          card.append(actions);
+          target.append(card);
+        });
+      } catch (error) {
+        target.append(make('p', 'status error', `Не вдалося завантажити заявки: ${error.message}`));
+      }
+    }
+
+    async function decideAuthorRequest(userId, decision) {
+      try {
+        await api(`/api/admin/author-requests/${userId}`, {
+          method: 'PATCH',
+          body: JSON.stringify({ decision })
+        });
+        showStatus(element('pageStatus'), decision === 'approved'
+          ? 'Заявку схвалено. Користувач отримав роль автора.'
+          : 'Заявку відхилено.');
+        await loadAuthorRequests();
+      } catch (error) {
+        showStatus(element('pageStatus'), `Не вдалося обробити заявку: ${error.message}`, true);
+      }
+    }
+
+    async function markCommentReportRead(reportId) {
+      try {
+        await api(`/api/admin/comment-reports/${reportId}/read`, { method: 'PATCH' });
+        await loadCommentReports();
+      } catch (error) {
+        showStatus(element('pageStatus'), `Не вдалося оновити скаргу: ${error.message}`, true);
+      }
+    }
+
+    async function loadNotifications() {
+      const target = element('notificationsList');
+      target.replaceChildren();
+      try {
+        const entries = await api('/api/notifications');
+        if (!entries.length) target.append(make('p', 'small-note', 'Сповіщень немає.'));
+        entries.forEach(entry => {
+          const item = make('div', `notification${entry.read_at ? '' : ' unread'}`);
+          item.append(
+            make('span', '', entry.message),
+            make('div', 'small-note', new Date(entry.created_at).toLocaleString('uk-UA'))
+          );
+          if (!entry.read_at) {
+            const read = make('button', 'button ghost', 'Позначити прочитаним');
+            read.type = 'button';
+            read.addEventListener('click', async () => {
+              await api(`/api/notifications/${entry._id}/read`, {
+                method: 'PATCH',
+              });
+              await loadNotifications();
+            });
+            item.append(read);
+          }
+          target.append(item);
+        });
+      } catch (error) {
+        target.append(make('p', 'status error', `Не вдалося завантажити сповіщення: ${error.message}`));
+      }
+    }
+
+    element('logoutButton').addEventListener('click', logout);
+    element('filtersForm').addEventListener('submit', event => {
+      event.preventDefault();
+      state.page = 1;
+      loadPosts();
+    });
+    element('newPostForm').addEventListener('submit', createPost);
+    element('refreshAnalytics').addEventListener('click', loadAnalytics);
+    element('loadNotifications').addEventListener('click', loadNotifications);
+    element('refreshModeration').addEventListener('click', loadAdminPosts);
+    element('refreshAuthorRequests').addEventListener('click', loadAuthorRequests);
+    element('refreshCommentReports').addEventListener('click', loadCommentReports);
+    element('authorRequestForm').addEventListener('submit', submitAuthorRequest);
+    element('closeModal').addEventListener('click', () => element('postModal').classList.remove('open'));
+    element('postModal').addEventListener('click', event => {
+      if (event.target === element('postModal')) element('postModal').classList.remove('open');
+    });
+    element('allPostsButton').addEventListener('click', () => {
+      element('filtersForm').reset();
+      state.page = 1;
+      loadPosts();
+    });
+    element('nearbyButton').addEventListener('click', async () => {
+      showStatus(element('pageStatus'), 'Пошук поблизу Луцька…');
+      try {
+        const result = await api('/api/posts/nearby?longitude=25.3254&latitude=50.7472&maxDistance=30000');
+        renderPosts(result);
+        element('pagination').replaceChildren();
+        showStatus(element('pageStatus'), `Поблизу знайдено ${result.length} постів.`);
+      } catch (error) {
+        showStatus(element('pageStatus'), `Геопошук не вдався: ${error.message}`, true);
+      }
+    });
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape') element('postModal').classList.remove('open');
+    });
+
+    // Довідники й аналітика завантажуються паралельно; список постів — після довідників фільтра.
+    Promise.all([loadReferenceData(), loadAnalytics(), restoreSession()])
+      .then(loadPosts)
+      .catch(error => showStatus(element('pageStatus'), `Не вдалося підключити інтерфейс до API: ${error.message}`, true));
+  </script>
+</body>
+</html>

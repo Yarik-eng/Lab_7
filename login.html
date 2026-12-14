@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#12263a">
+  <title>Вхід — ТехноБлог</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #172a3a;
+      --muted: #627487;
+      --paper: #f4f7f8;
+      --teal: #087e83;
+      --teal-dark: #05676d;
+      --red: #a53d42;
+      font-family: "Segoe UI", Arial, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; color: var(--ink); background: var(--paper); line-height: 1.55; }
+    button, input { font: inherit; }
+    a { color: var(--teal-dark); }
+    .hero { color: white; background: linear-gradient(125deg, #10293f, var(--teal)); padding: 1.5rem 1rem; }
+    .wrap { width: min(960px, 100% - 2rem); margin: 0 auto; }
+    .hero-row { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+    .brand { margin: 0; color: white; font-size: 1.6rem; text-decoration: none; font-weight: 750; }
+    nav { display: flex; gap: 1rem; }
+    nav a { color: #e5f4f5; font-weight: 650; text-decoration: none; }
+    nav a:hover { color: white; text-decoration: underline; }
+    main { padding: 3rem 0; }
+    .card { max-width: 560px; margin: 0 auto; padding: clamp(1.25rem, 5vw, 2.5rem); background: white; border: 1px solid #dce5e9; border-radius: 16px; box-shadow: 0 12px 35px #172a3a12; }
+    h1 { margin: 0; font-size: clamp(1.7rem, 5vw, 2.25rem); }
+    .intro, .hint { color: var(--muted); }
+    form { display: grid; gap: 1rem; margin-top: 1.5rem; }
+    label { color: var(--muted); font-size: .9rem; font-weight: 650; }
+    input { display: block; width: 100%; margin-top: .35rem; padding: .8rem; color: var(--ink); border: 1px solid #cbd8de; border-radius: 8px; }
+    input:focus { outline: 3px solid #087e8328; border-color: var(--teal); }
+    .button { display: inline-block; padding: .75rem 1rem; color: white; background: var(--teal); border: 0; border-radius: 8px; text-align: center; text-decoration: none; font-weight: 700; cursor: pointer; }
+    .button:hover { background: var(--teal-dark); }
+    .button:disabled { opacity: .65; cursor: wait; }
+    .status { min-height: 1.5rem; color: var(--muted); }
+    .status.error { color: var(--red); }
+    .hint { padding: .8rem 1rem; background: #eff7f7; border-radius: 8px; font-size: .9rem; }
+    .register { margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid #dce5e9; }
+    .register summary { color: var(--teal-dark); font-weight: 700; cursor: pointer; }
+    footer { padding: 1rem; color: var(--muted); text-align: center; font-size: .85rem; }
+    @media (max-width: 480px) {
+      .hero-row { align-items: flex-start; flex-direction: column; }
+      nav { gap: .8rem; }
+    }
+  </style>
+</head>
+<body>
+  <header class="hero">
+    <div class="wrap hero-row">
+      <a class="brand" href="/">ТехноБлог</a>
+      <nav aria-label="Головна навігація">
+        <a href="/">Блог</a>
+        <a href="/about">Про блог</a>
+      </nav>
+    </div>
+  </header>
+  <main class="wrap">
+    <section class="card" aria-labelledby="loginTitle">
+      <h1 id="loginTitle">Раді вас бачити</h1>
+      <p class="intro">Увійдіть, щоб коментувати статті та ставити реакції. Читач може подати адміністратору заявку на роль автора.</p>
+      <p class="hint">Для демонстрації: <strong>gerik</strong> — автор, <strong>reader</strong> — читач, <strong>admin</strong> — адміністратор. Пароль за замовчуванням: <code>Lab7-demo-pass!</code>.</p>
+      <form id="loginForm">
+        <label>Нікнейм
+          <input name="username" required minlength="3" maxlength="30" autocomplete="username" autofocus>
+        </label>
+        <label>Пароль
+          <input name="password" type="password" required autocomplete="current-password">
+        </label>
+        <button id="submitButton" class="button" type="submit">Увійти до блогу</button>
+      </form>
+      <p id="loginStatus" class="status" role="status" aria-live="polite"></p>
+      <details class="register">
+        <summary>Ще немає облікового запису? Зареєструватися</summary>
+        <p class="hint">Новий обліковий запис матиме роль читача. Пароль має містити щонайменше 12 символів.</p>
+        <form id="registerForm">
+          <label>Ім’я та прізвище
+            <input name="full_name" required minlength="2" maxlength="80" autocomplete="name">
+          </label>
+          <label>Нікнейм
+            <input name="username" required minlength="3" maxlength="30" pattern="[A-Za-z0-9][A-Za-z0-9._\-]{2,29}" autocomplete="username">
+          </label>
+          <label>Електронна адреса
+            <input name="email" type="email" required maxlength="254" autocomplete="email">
+          </label>
+          <label>Пароль
+            <input name="password" type="password" required minlength="12" maxlength="256" autocomplete="new-password">
+          </label>
+          <button id="registerButton" class="button" type="submit">Створити акаунт</button>
+        </form>
+        <p id="registerStatus" class="status" role="status" aria-live="polite"></p>
+      </details>
+      <a href="/">Повернутися до публікацій</a>
+    </section>
+  </main>
+  <footer>Лабораторна робота №7 · Авторизація користувачів</footer>
+  <script>
+    'use strict';
+
+    const form = document.getElementById('loginForm');
+    const status = document.getElementById('loginStatus');
+    const submitButton = document.getElementById('submitButton');
+    const registerForm = document.getElementById('registerForm');
+    const registerStatus = document.getElementById('registerStatus');
+    const registerButton = document.getElementById('registerButton');
+
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      const values = new FormData(form);
+      status.classList.remove('error');
+      status.textContent = 'Перевіряємо облікові дані…';
+      submitButton.disabled = true;
+
+      try {
+        const response = await fetch('/api/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            username: values.get('username'),
+            password: values.get('password')
+          })
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || `HTTP ${response.status}`);
+        window.location.assign('/');
+      } catch (error) {
+        status.textContent = `Не вдалося увійти: ${error.message}`;
+        status.classList.add('error');
+        submitButton.disabled = false;
+      }
+    });
+
+    registerForm.addEventListener('submit', async event => {
+      event.preventDefault();
+      const values = new FormData(registerForm);
+      registerStatus.classList.remove('error');
+      registerStatus.textContent = 'Створюємо обліковий запис…';
+      registerButton.disabled = true;
+
+      try {
+        const response = await fetch('/api/auth/register', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            full_name: values.get('full_name'),
+            username: values.get('username'),
+            email: values.get('email'),
+            password: values.get('password')
+          })
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || `HTTP ${response.status}`);
+        registerForm.reset();
+        // Реєстрація створює читача, але не входить автоматично — користувач вводить облікові дані у форму входу.
+        registerStatus.textContent = 'Акаунт створено з роллю читача. Тепер увійдіть із вашим нікнеймом і паролем.';
+      } catch (error) {
+        registerStatus.textContent = `Не вдалося зареєструватися: ${error.message}`;
+        registerStatus.classList.add('error');
+      } finally {
+        registerButton.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
